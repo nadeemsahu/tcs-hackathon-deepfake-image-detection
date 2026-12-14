@@ -1,1 +1,1 @@
-# tcs-hackathon-deepface-image-detection
+# tcs-hackathon-deepfake-image-detection
