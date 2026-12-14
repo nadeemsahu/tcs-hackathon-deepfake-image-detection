@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Forward Verifier — Image Check</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #0f172a;
+      --surface-alt: #131c31;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #ef4444;
+      --rose-soft: rgba(239, 68, 68, 0.14);
+      --radius: 10px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-dot.ok { background: var(--emerald); }
+    .status-dot.err { background: var(--rose); }
+
+    .privacy-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      border-radius: var(--radius);
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 13px;
+    }
+
+    .privacy-banner svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--amber);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    input[type="url"],
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    input[type="url"]:focus,
+    input[type="text"]:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg);
+      padding: 28px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone:focus-visible,
+    .dropzone.drag-over {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.05);
+      outline: none;
+    }
+
+    .dropzone-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--emerald);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .dropzone span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .preview-box {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #020617;
+      overflow: hidden;
+      display: none;
+    }
+
+    .preview-box.visible {
+      display: block;
+    }
+
+    .preview-img-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 280px;
+      padding: 10px;
+      background: #020617;
+    }
+
+    .preview-img-wrap img {
+      max-width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .preview-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preview-filename {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #1e293b;
+      border-color: #475569;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #032219;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #34d399;
+      border-color: #34d399;
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .verify-row {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .verify-row .btn-primary {
+      flex: 1;
+      height: 42px;
+      font-size: 14px;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(3, 34, 25, 0.3);
+      border-top-color: #032219;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      padding: 36px 18px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 auto;
+      max-width: 380px;
+      font-size: 13px;
+    }
+
+    .error-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--rose-soft);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    .verdict-card {
+      display: none;
+    }
+
+    .verdict-card.visible {
+      display: block;
+    }
+
+    .verdict-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 14px;
+    }
+
+    .verdict-header.zone-real {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .verdict-header.zone-uncertain {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .verdict-header.zone-synthetic {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .zone-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+    }
+
+    .zone-real .zone-tag {
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .zone-uncertain .zone-tag {
+      background: var(--amber-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .zone-synthetic .zone-tag {
+      background: var(--rose-soft);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .verdict-headline {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .confidence-box {
+      text-align: right;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .confidence-val {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      line-height: 1.1;
+    }
+
+    .confidence-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .honesty-note {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border-left: 3px solid var(--emerald);
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .reasons-list {
+      margin: 0 0 16px;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+
+    .meta-table {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+    }
+
+    .meta-row dt {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .meta-row dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      color: var(--text);
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .actions-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toast {
+      margin-top: 10px;
+      min-height: 18px;
+      font-size: 12px;
+      color: var(--emerald);
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>WhatsApp Forward Verifier</h1>
+          <p>Fallback image upload &amp; shareable report card generator</p>
+        </div>
+      </div>
+      <div class="status-pill" id="healthPill">
+        <span class="status-dot" id="healthDot"></span>
+        <span id="healthText">Checking backend...</span>
+      </div>
+    </header>
+
+    <div class="privacy-banner" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+        <path d="M12 9v4"/>
+        <path d="M12 17h.01"/>
+      </svg>
+      <div>
+        <strong>Privacy warning:</strong> Do not upload private, personal, or intimate images to any backend server you do not control.
+        This local backend processes images strictly in memory and never saves files to disk, but when LLM mode is enabled the image is sent to your configured vision API provider.
+      </div>
+    </div>
+
+    <main class="grid">
+      <!-- Left Column: Input -->
+      <section class="panel" aria-label="Image upload">
+        <h2 class="panel-title">1. Select Forwarded Image</h2>
+
+        <label class="field-label" for="backendUrl">Backend URL</label>
+        <div class="url-row">
+          <input type="url" id="backendUrl" placeholder="http://localhost:8000" autocomplete="off" />
+          <button type="button" class="btn" id="testHealthBtn">Test</button>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop an image here or click to browse">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <strong>Drop an image here or click to choose</strong>
+          <span>JPEG, PNG, WebP, or GIF — analyzed in memory only</span>
+        </div>
+
+        <div class="preview-box" id="previewBox">
+          <div class="preview-img-wrap">
+            <img id="previewImg" alt="Selected image preview" />
+          </div>
+          <div class="preview-meta">
+            <span class="preview-filename" id="previewName"></span>
+            <span id="previewDetails"></span>
+            <button type="button" class="btn btn-sm" id="clearBtn">Clear</button>
+          </div>
+        </div>
+
+        <div class="verify-row">
+          <button type="button" class="btn btn-primary" id="verifyBtn" disabled>
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="verifyBtnLabel">Verify image</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Result -->
+      <section class="panel" aria-label="Verification report">
+        <h2 class="panel-title">2. Verification Verdict</h2>
+
+        <div class="error-box" id="errorBox" role="alert"></div>
+
+        <div class="empty-state" id="emptyState">
+          <h2>No image analyzed yet</h2>
+          <p>
+            Upload a forwarded image on the left and click <strong>Verify image</strong>.
+            You will receive a three-zone assessment, concrete visual observations, SHA-256 fingerprint,
+            and a downloadable 1080&times;1350 PNG report card.
+          </p>
+        </div>
+
+        <div class="verdict-card" id="verdictCard">
+          <div class="verdict-header" id="verdictHeader">
+            <div>
+              <span class="zone-tag" id="zoneTag">UNCERTAIN</span>
+              <h3 class="verdict-headline" id="verdictHeadline">Uncertain — needs human review</h3>
+            </div>
+            <div class="confidence-box">
+              <div class="confidence-val" id="confidenceVal">--</div>
+              <div class="confidence-label">Confidence</div>
+            </div>
+          </div>
+
+          <div class="honesty-note">
+            <strong>Evidence, not proof:</strong> Automated checks look for visible generation or editing cues
+            and can be fooled by heavy re-compression or unseen tools. Always verify the original source before forwarding.
+          </div>
+
+          <p class="section-label">Concrete observations &amp; context</p>
+          <ul class="reasons-list" id="reasonsList"></ul>
+
+          <dl class="meta-table">
+            <div class="meta-row">
+              <dt>SHA-256</dt>
+              <dd id="metaSha">--</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Mode / Model</dt>
+              <dd id="metaModel">--</dd>
+            </div>
+          </dl>
+
+          <div class="actions-grid">
+            <button type="button" class="btn" id="copyReportBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+              </svg>
+              Copy report
+            </button>
+            <button type="button" class="btn" id="shareReportBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              Share report
+            </button>
+            <button type="button" class="btn" id="downloadTxtBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <polyline points="9 15 12 18 15 15"/>
+              </svg>
+              Download TXT
+            </button>
+            <button type="button" class="btn btn-primary" id="downloadPngBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                <circle cx="9" cy="9" r="2"/>
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+              </svg>
+              Download PNG Card
+            </button>
+          </div>
+
+          <div class="toast" id="actionToast" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>WhatsApp Forward Verifier &mdash; Evidence, not proof.</span>
+      <span>No database &bull; In-memory image processing &bull; Click-only verification</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const ZONE_CONFIG = {
+        likely_real: {
+          tag: "LIKELY REAL",
+          headline: "Likely real",
+          className: "zone-real",
+          accent: "#10b981",
+          softBg: "rgba(16, 185, 129, 0.14)",
+          textAccent: "#6ee7b7"
+        },
+        uncertain: {
+          tag: "UNCERTAIN",
+          headline: "Uncertain — needs human review",
+          className: "zone-uncertain",
+          accent: "#f59e0b",
+          softBg: "rgba(245, 158, 11, 0.14)",
+          textAccent: "#fcd34d"
+        },
+        likely_synthetic: {
+          tag: "LIKELY SYNTHETIC",
+          headline: "Likely synthetic or manipulated",
+          className: "zone-synthetic",
+          accent: "#ef4444",
+          softBg: "rgba(239, 68, 68, 0.14)",
+          textAccent: "#fca5a5"
+        }
+      };
+
+      const els = {
+        backendUrl: document.getElementById("backendUrl"),
+        testHealthBtn: document.getElementById("testHealthBtn"),
+        healthDot: document.getElementById("healthDot"),
+        healthText: document.getElementById("healthText"),
+        fileInput: document.getElementById("fileInput"),
+        dropzone: document.getElementById("dropzone"),
+        previewBox: document.getElementById("previewBox"),
+        previewImg: document.getElementById("previewImg"),
+        previewName: document.getElementById("previewName"),
+        previewDetails: document.getElementById("previewDetails"),
+        clearBtn: document.getElementById("clearBtn"),
+        verifyBtn: document.getElementById("verifyBtn"),
+        verifyBtnLabel: document.getElementById("verifyBtnLabel"),
+        errorBox: document.getElementById("errorBox"),
+        emptyState: document.getElementById("emptyState"),
+        verdictCard: document.getElementById("verdictCard"),
+        verdictHeader: document.getElementById("verdictHeader"),
+        zoneTag: document.getElementById("zoneTag"),
+        verdictHeadline: document.getElementById("verdictHeadline"),
+        confidenceVal: document.getElementById("confidenceVal"),
+        reasonsList: document.getElementById("reasonsList"),
+        metaSha: document.getElementById("metaSha"),
+        metaModel: document.getElementById("metaModel"),
+        copyReportBtn: document.getElementById("copyReportBtn"),
+        shareReportBtn: document.getElementById("shareReportBtn"),
+        downloadTxtBtn: document.getElementById("downloadTxtBtn"),
+        downloadPngBtn: document.getElementById("downloadPngBtn"),
+        actionToast: document.getElementById("actionToast")
+      };
+
+      let selectedFile = null;
+      let previewObjectUrl = null;
+      let latestResult = null;
+      let toastTimer = null;
+
+      function defaultBackendUrl() {
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          return window.location.origin;
+        }
+        return "http://localhost:8000";
+      }
+
+      function getBackendBaseUrl() {
+        const raw = (els.backendUrl.value || "").trim().replace(/\/+$/, "");
+        return raw || defaultBackendUrl();
+      }
+
+      function showToast(msg) {
+        els.actionToast.textContent = msg;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.actionToast.textContent = "";
+        }, 3200);
+      }
+
+      function showError(msg) {
+        els.errorBox.textContent = msg;
+        els.errorBox.classList.add("visible");
+      }
+
+      function clearError() {
+        els.errorBox.textContent = "";
+        els.errorBox.classList.remove("visible");
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      function formatConfidence(conf) {
+        if (typeof conf !== "number" || Number.isNaN(conf)) {
+          return "N/A";
+        }
+        return Math.round(conf * 100) + "%";
+      }
+
+      function getZoneMeta(zone) {
+        return ZONE_CONFIG[zone] || ZONE_CONFIG.uncertain;
+      }
+
+      async function checkHealth() {
+        const base = getBackendBaseUrl();
+        els.healthDot.className = "status-dot";
+        els.healthText.textContent = "Checking...";
+        try {
+          const resp = await fetch(base + "/health", { method: "GET" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          els.healthDot.className = "status-dot ok";
+          els.healthText.textContent = "Online (" + (data.mode || "unknown") + " mode)";
+        } catch (err) {
+          els.healthDot.className = "status-dot err";
+          els.healthText.textContent = "Backend unreachable";
+        }
+      }
+
+      function setSelectedFile(file) {
+        if (!file) return;
+        if (file.type && !file.type.startsWith("image/")) {
+          showError("Please select an image file (JPEG, PNG, WebP, or GIF).");
+          return;
+        }
+        clearError();
+        selectedFile = file;
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = URL.createObjectURL(file);
+
+        els.previewImg.onload = function () {
+          els.previewDetails.textContent =
+            els.previewImg.naturalWidth + "×" + els.previewImg.naturalHeight + " • " + formatBytes(file.size);
+        };
+        els.previewImg.src = previewObjectUrl;
+        els.previewName.textContent = file.name || "uploaded-image";
+        els.previewDetails.textContent = formatBytes(file.size);
+        els.previewBox.classList.add("visible");
+        els.verifyBtn.disabled = false;
+      }
+
+      function clearSelection() {
+        selectedFile = null;
+        if (previewObjectUrl) {
+          URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = null;
+        }
+        els.fileInput.value = "";
+        els.previewImg.removeAttribute("src");
+        els.previewBox.classList.remove("visible");
+        els.verifyBtn.disabled = true;
+        clearError();
+      }
+
+      function renderResult(data) {
+        latestResult = data;
+        const zoneMeta = getZoneMeta(data.zone);
+
+        els.emptyState.style.display = "none";
+        els.verdictCard.classList.add("visible");
+        els.verdictHeader.className = "verdict-header " + zoneMeta.className;
+        els.zoneTag.textContent = zoneMeta.tag;
+        els.verdictHeadline.textContent = zoneMeta.headline;
+        els.confidenceVal.textContent = formatConfidence(data.confidence);
+
+        els.reasonsList.innerHTML = "";
+        const reasons = Array.isArray(data.reasons) && data.reasons.length
+          ? data.reasons
+          : ["No specific observations returned; please review manually."];
+        reasons.forEach((reason) => {
+          const li = document.createElement("li");
+          li.textContent = reason;
+          els.reasonsList.appendChild(li);
+        });
+
+        els.metaSha.textContent = data.sha256 || "--";
+        els.metaModel.textContent = (data.mode || "unknown") + " / " + (data.model_id || "--");
+      }
+
+      function buildPlainReport(data) {
+        const zoneMeta = getZoneMeta(data.zone);
+        const confText = typeof data.confidence === "number"
+          ? Math.round(data.confidence * 100) + "%"
+          : "N/A (Demo mode)";
+        const reasons = (data.reasons || []).map((r) => "• " + r).join("\n");
+        const shortSha = (data.sha256 || "").slice(0, 16);
+        return [
+          "WhatsApp Forward Verifier Report",
+          "Verdict: " + zoneMeta.headline,
+          "Confidence: " + confText,
+          "",
+          "Observations:",
+          reasons,
+          "",
+          "SHA-256: " + (shortSha ? shortSha + "..." : "N/A"),
+          "Mode: " + (data.mode || "unknown") + " (" + (data.model_id || "unknown") + ")",
+          "Note: Evidence, not proof. Verify context and original source before forwarding."
+        ].join("\n");
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+
+      function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+        const words = String(text || "").split(/\s+/).filter(Boolean);
+        const lines = [];
+        let current = "";
+        for (const word of words) {
+          const test = current ? current + " " + word : word;
+          if (ctx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            if (current) lines.push(current);
+            current = word;
+            if (lines.length >= maxLines) break;
+          }
+        }
+        if (current && lines.length < maxLines) {
+          lines.push(current);
+        }
+        if (lines.length === maxLines && words.length > 0) {
+          const last = lines[maxLines - 1];
+          if (ctx.measureText(last).width > maxWidth) {
+            lines[maxLines - 1] = last.slice(0, -3) + "...";
+          }
+        }
+        return lines;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function downloadPngCard(data) {
+        const W = 1080;
+        const H = 1350;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        const zoneMeta = getZoneMeta(data.zone);
+
+        // Background
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(0, 0, W, H);
+
+        // Top semantic accent bar
+        ctx.fillStyle = zoneMeta.accent;
+        ctx.fillRect(0, 0, W, 12);
+
+        // Header
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 32px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("WHATSAPP FORWARD VERIFIER", 56, 78);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 22px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        const dateStr = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+        ctx.fillText("Image Verification Report  •  " + dateStr, 56, 114);
+
+        // Verdict card
+        drawRoundedRect(ctx, 56, 146, 968, 174, 16);
+        ctx.fillStyle = "#0f172a";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = zoneMeta.accent;
+        ctx.stroke();
+
+        // Zone pill
+        drawRoundedRect(ctx, 84, 174, 240, 38, 8);
+        ctx.fillStyle = zoneMeta.softBg;
+        ctx.fill();
+        ctx.fillStyle = zoneMeta.textAccent;
+        ctx.font = "700 20px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(zoneMeta.tag, 102, 200);
+
+        // Verdict headline
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 36px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(zoneMeta.headline, 84, 276);
+
+        // Confidence right block
+        const confDisplay = formatConfidence(data.confidence);
+        ctx.textAlign = "right";
+        ctx.fillStyle = zoneMeta.textAccent;
+        ctx.font = "700 54px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText(confDisplay, 994, 246);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 18px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("CONFIDENCE", 994, 282);
+        ctx.textAlign = "left";
+
+        // Image preview frame
+        const frameX = 56;
+        const frameY = 348;
+        const frameW = 968;
+        const frameH = 356;
+        drawRoundedRect(ctx, frameX, frameY, frameW, frameH, 14);
+        ctx.fillStyle = "#020617";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#1e293b";
+        ctx.stroke();
+
+        if (els.previewImg && els.previewImg.complete && els.previewImg.naturalWidth > 0) {
+          const pad = 16;
+          const maxW = frameW - pad * 2;
+          const maxH = frameH - pad * 2;
+          const scale = Math.min(maxW / els.previewImg.naturalWidth, maxH / els.previewImg.naturalHeight);
+          const drawW = Math.round(els.previewImg.naturalWidth * scale);
+          const drawH = Math.round(els.previewImg.naturalHeight * scale);
+          const dx = frameX + Math.round((frameW - drawW) / 2);
+          const dy = frameY + Math.round((frameH - drawH) / 2);
+          ctx.drawImage(els.previewImg, dx, dy, drawW, drawH);
+        }
+
+        // Reasons section
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 20px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("CONCRETE OBSERVATIONS & CONTEXT", 56, 752);
+
+        drawRoundedRect(ctx, 56, 770, 968, 370, 14);
+        ctx.fillStyle = "#0f172a";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#1e293b";
+        ctx.stroke();
+
+        ctx.font = "400 23px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        const reasons = (data.reasons || []).slice(0, 5);
+        let cursorY = 814;
+        const maxBottomY = 1118;
+
+        for (const reason of reasons) {
+          if (cursorY > maxBottomY) break;
+          const lines = wrapCanvasLines(ctx, reason, 880, 2);
+          // Bullet dot
+          ctx.fillStyle = zoneMeta.accent;
+          ctx.beginPath();
+          ctx.arc(88, cursorY - 7, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#e2e8f0";
+          for (const line of lines) {
+            if (cursorY > maxBottomY) break;
+            ctx.fillText(line, 110, cursorY);
+            cursorY += 30;
+          }
+          cursorY += 12;
+        }
+
+        // Honesty callout bar
+        drawRoundedRect(ctx, 56, 1166, 968, 86, 12);
+        ctx.fillStyle = "rgba(245, 158, 11, 0.12)";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
+        ctx.stroke();
+
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "700 21px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("EVIDENCE, NOT PROOF", 84, 1202);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "400 20px Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("Verify original source, date, and news reporting before forwarding.", 84, 1234);
+
+        // Footer metadata
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 19px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const shortSha = (data.sha256 || "unknown").slice(0, 24);
+        ctx.fillText("SHA-256: " + shortSha + "...", 56, 1304);
+        ctx.textAlign = "right";
+        ctx.fillText("Mode: " + (data.mode || "demo") + " | " + (data.model_id || "demo"), 1024, 1304);
+        ctx.textAlign = "left";
+
+        const link = document.createElement("a");
+        link.download = "verification-card-" + (data.sha256 || "report").slice(0, 8) + ".png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("Downloaded 1080×1350 PNG report card.");
+      }
+
+      async function verifySelectedImage() {
+        if (!selectedFile) return;
+        clearError();
+        els.verifyBtn.disabled = true;
+        els.verifyBtn.classList.add("loading");
+        els.verifyBtnLabel.textContent = "Analyzing...";
+
+        const formData = new FormData();
+        formData.append("file", selectedFile, selectedFile.name || "image.jpg");
+        formData.append("source_url", "local-upload://" + (selectedFile.name || "image"));
+
+        try {
+          const resp = await fetch(getBackendBaseUrl() + "/verify", {
+            method: "POST",
+            body: formData
+          });
+          const payload = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            throw new Error(payload.detail || "Backend returned HTTP " + resp.status);
+          }
+          renderResult(payload);
+        } catch (err) {
+          const msg = err && err.message ? err.message : String(err);
+          showError(
+            "Verification failed: " + msg +
+            ". Make sure the FastAPI backend is running at " + getBackendBaseUrl() + "."
+          );
+        } finally {
+          els.verifyBtn.disabled = !selectedFile;
+          els.verifyBtn.classList.remove("loading");
+          els.verifyBtnLabel.textContent = "Verify image";
+        }
+      }
+
+      // Wire events
+      els.backendUrl.value = defaultBackendUrl();
+      els.testHealthBtn.addEventListener("click", checkHealth);
+
+      els.dropzone.addEventListener("click", () => els.fileInput.click());
+      els.dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          els.fileInput.click();
+        }
+      });
+
+      els.fileInput.addEventListener("change", () => {
+        if (els.fileInput.files && els.fileInput.files[0]) {
+          setSelectedFile(els.fileInput.files[0]);
+        }
+      });
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        els.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          els.dropzone.classList.add("drag-over");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((evt) => {
+        els.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          els.dropzone.classList.remove("drag-over");
+        });
+      });
+
+      els.dropzone.addEventListener("drop", (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) {
+          setSelectedFile(files[0]);
+        }
+      });
+
+      els.clearBtn.addEventListener("click", clearSelection);
+      els.verifyBtn.addEventListener("click", verifySelectedImage);
+
+      els.copyReportBtn.addEventListener("click", async () => {
+        if (!latestResult) return;
+        try {
+          await copyText(buildPlainReport(latestResult));
+          showToast("Report copied to clipboard.");
+        } catch (err) {
+          showError("Could not copy to clipboard: " + err.message);
+        }
+      });
+
+      els.shareReportBtn.addEventListener("click", async () => {
+        if (!latestResult) return;
+        const text = buildPlainReport(latestResult);
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: "WhatsApp Forward Verifier Report",
+              text: text
+            });
+            showToast("Report shared.");
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          await copyText(text);
+          showToast("Web Share unavailable — report copied to clipboard instead.");
+        } catch (err) {
+          showError("Could not share or copy report.");
+        }
+      });
+
+      els.downloadTxtBtn.addEventListener("click", () => {
+        if (!latestResult) return;
+        const text = buildPlainReport(latestResult) + "\n\nFull SHA-256: " + (latestResult.sha256 || "N/A") + "\n";
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "verification-report-" + (latestResult.sha256 || "result").slice(0, 8) + ".txt";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Downloaded text report.");
+      });
+
+      els.downloadPngBtn.addEventListener("click", () => {
+        if (!latestResult) return;
+        downloadPngCard(latestResult);
+      });
+
+      checkHealth();
+    })();
+  </script>
+</body>
+</html>

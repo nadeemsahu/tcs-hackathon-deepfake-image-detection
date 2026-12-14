@@ -1,0 +1,18 @@
+# Environment variables & secrets (NEVER commit API keys)
+.env
+backend/.env
+*.env.local
+
+# Python artifacts & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+backend/.venv/
+.pytest_cache/
+
+# Benchmark outputs & OS metadata
+results.csv
+.DS_Store
+.directory
